@@ -61,7 +61,6 @@ class _ChatEkraniState extends State<ChatEkrani> {
   // AKILLI DOSYA VE BELGE INDIRME FONKSIYONU
   Future<void> _aresDosyaIndir(String mesajMetni) async {
     try {
-      // Telefonun Downloads (Indirilenler) klasorune giden guvenli hafiza yolu
       String dosyaYolu = '/storage/emulated/0/Download';
       Directory indirilenlerKlasoru = Directory(dosyaYolu);
       
@@ -73,7 +72,6 @@ class _ChatEkraniState extends State<ChatEkrani> {
       final dosyaadi = '$dosyaYolu/Ares_Belge_$zaman.txt';
       final yeniDosya = File(dosyaadi);
       
-      // Ares'in urettigi metni veya belgeyi dosyaya yaziyoruz
       await yeniDosya.writeAsString(mesajMetni);
 
       if (mounted) {
@@ -210,7 +208,6 @@ class _ChatEkraniState extends State<ChatEkrani> {
                               ),
                               if (!kullaniciMi) ...[
                                 const SizedBox(width: 8),
-                                // PARLAYAN SIBERPUNK DOSYA INDIRME BUTONU
                                 GestureDetector(
                                   onTap: () => _aresDosyaIndir(mesaj['metin'] ?? ''),
                                   child: const Icon(
@@ -263,3 +260,10 @@ class _ChatEkraniState extends State<ChatEkrani> {
                                       },
                                     ),
                                   ],
+                                ),
+                              );
+                            },
+                          );
+                        },
+                      ),
+                      Expanded(
