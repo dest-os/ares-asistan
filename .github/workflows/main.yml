@@ -25,17 +25,23 @@ jobs:
         channel: 'stable'
         cache: true
 
-    - name: Eksik Proje Dosyalarini Yeniden Olustur (Android Fix)
-      run: flutter create . --platforms=android
-
-    - name: Kutupheneleri Bagla
-      run: flutter pub get
+    - name: Proje Klasorune Gir ve Hazirla
+      run: |
+        if [ -d "ares-asistan" ]; then
+          cd ares-asistan
+        fi
+        flutter create . --platforms=android
+        flutter pub get
 
     - name: Ares APK Dosyasini Uret
-      run: flutter build apk --release
+      run: |
+        if [ -d "ares-asistan" ]; then
+          cd ares-asistan
+        fi
+        flutter build apk --release
 
     - name: APK Dosyasini Indirme Linkine Donustur
       uses: actions/upload-artifact@v4
       with:
         name: ares-asistan-apk
-        path: build/app/outputs/flutter-apk/app-release.apk
+        path: "**/build/app/outputs/flutter-apk/app-release.apk"
