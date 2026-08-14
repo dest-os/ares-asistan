@@ -8,6 +8,9 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ares-asistan
 
     steps:
     - name: Kodlari Depodan Cek
@@ -25,18 +28,11 @@ jobs:
         channel: 'stable'
         cache: true
 
-    - name: Proje Dizinini Bul ve Kutupheneleri Bagla
-      run: |
-        PROJEDIR=$(find . -maxdepth 3 -name "pubspec.yaml" -exec dirname {} \;)
-        echo "Proje dizini bulundu: $PROJEDIR"
-        cd $PROJEDIR
-        flutter pub get
+    - name: Kutupheneleri Bagla
+      run: flutter pub get
 
     - name: Ares APK Dosyasini Uret
-      run: |
-        PROJEDIR=$(find . -maxdepth 3 -name "pubspec.yaml" -exec dirname {} \;)
-        cd $PROJEDIR
-        flutter build apk --release
+      run: flutter build apk --release
 
     - name: APK Dosyasini Indirme Linkine Donustur
       uses: actions/upload-artifact@v4
