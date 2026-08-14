@@ -13,13 +13,6 @@ jobs:
     - name: Kodlari Depodan Cek
       uses: actions/checkout@v4
 
-    - name: Parcalanmis Klasorleri Birlesitir (Klasor Duzeltme)
-      run: |
-        if [ -d "ares-asistan/android" ]; then
-          echo "Android klasoru alt klasörde bulundu, kok dizine tasiniyor..."
-          cp -r ares-asistan/* .
-        fi
-
     - name: Java Gerekli Altyapiyi Kur
       uses: actions/setup-java@v4
       with:
@@ -31,6 +24,9 @@ jobs:
       with:
         channel: 'stable'
         cache: true
+
+    - name: Eksik Proje Dosyalarini Yeniden Olustur (Android Fix)
+      run: flutter create . --platforms=android
 
     - name: Kutupheneleri Bagla
       run: flutter pub get
