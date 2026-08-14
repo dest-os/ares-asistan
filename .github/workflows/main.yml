@@ -25,14 +25,17 @@ jobs:
         channel: 'stable'
         cache: true
 
-    - name: Proje Klasorunu Bul ve Kutupheneleri Bagla
+    - name: Proje Dizinini Bul ve Kutupheneleri Bagla
       run: |
-        if [ -d "ares_asistan" ]; then cd ares_asistan; fi
+        PROJEDIR=$(find . -maxdepth 3 -name "pubspec.yaml" -exec dirname {} \;)
+        echo "Proje dizini bulundu: $PROJEDIR"
+        cd $PROJEDIR
         flutter pub get
 
     - name: Ares APK Dosyasini Uret
       run: |
-        if [ -d "ares_asistan" ]; then cd ares_asistan; fi
+        PROJEDIR=$(find . -maxdepth 3 -name "pubspec.yaml" -exec dirname {} \;)
+        cd $PROJEDIR
         flutter build apk --release
 
     - name: APK Dosyasini Indirme Linkine Donustur
