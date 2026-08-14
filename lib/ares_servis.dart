@@ -2,10 +2,9 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 class AresServis {
-  // Google Gemini Yapay Zeka Modelinin Resmi Baglanti Adresi
-  static const String _baglantiUrl = 'https://googleapis.com';
+  // Google Gemini API Baglanti Adresi
+  static const String _baglantiUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent';
 
-  // Ares'in sorulara cevap vermesini saglayan ana fonksiyon
   static Future<String> cevapUret(String kullaniciSorusu, String apiAnahtari) async {
     if (apiAnahtari.isEmpty) {
       return 'Hata: Lutfen Ayarlar ekranindan gecerli bir Google API anahtari ekleyin.';
@@ -32,7 +31,6 @@ class AresServis {
 
       if (response.statusCode == 200) {
         final veri = jsonDecode(response.body);
-        // Google'dan gelen cevabi ayiklayan gizli kod parcasi
         return veri['candidates'][0]['content']['parts'][0]['text'].toString();
       } else {
         return 'Baglanti Hatasi: Kod ${response.statusCode}. Lutfen API anahtarinizi kontrol edin.';
