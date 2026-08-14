@@ -19,11 +19,14 @@ class _ChatEkraniState extends State<ChatEkrani> {
   String _kullaniciAdi = 'Kullanici';
   String _apiAnahtari = '';
   bool _yukleniyor_mu = true;
+  bool _cevapBekleniyor = false;
 
   final SpeechToText _sesDinleyici = SpeechToText();
   bool _mikrofonHazir_mi = false;
   bool _suAnDinliyor_mu = false;
   final FlutterTts _seslendirici = FlutterTts();
+
+  final List<Map<String, String>> _mesajlar = [];
 
   @override
   void initState() {
@@ -32,7 +35,6 @@ class _ChatEkraniState extends State<ChatEkrani> {
     _sesSisteminiBaslat();
   }
 
-  // MIKROFONU VE SES SISTEMINI AKTIF EDEN KOD
   Future<void> _sesSisteminiBaslat() async {
     bool hazir_mi = await _sesDinleyici.initialize(
       onError: (hata) => print('Ses Hatasi: $hata'),
@@ -44,36 +46,31 @@ class _ChatEkraniState extends State<ChatEkrani> {
     _seslendirmeAyarlariniYap();
   }
 
-  // ARES KONUSMA AYARLARINI YAPAN KOD
   Future<void> _seslendirmeAyarlariniYap() async {
     await _seslendirici.setLanguage('tr-TR');
     await _seslendirici.setSpeechRate(0.6);
     await _seslendirici.setPitch(1.0);
   }
 
-  // ARES'IN VERILEN METNI SESLI OKUMASINI SAGLAYAN KOD
   Future<void> _aresKonus(String metin) async {
     if (metin.isNotEmpty) {
       await _seslendirici.speak(metin);
     }
   }
 
-  // AKILLI DOSYA VE BELGE INDIRME FONKSIYONU
   Future<void> _aresDosyaIndir(String mesajMetni) async {
     try {
       String dosyaYolu = '/storage/emulated/0/Download';
       Directory indirilenlerKlasoru = Directory(dosyaYolu);
-      
+
       if (!await indirilenlerKlasoru.exists()) {
         dosyaYolu = '/storage/emulated/0/Android/data/com.example.ares/files';
       }
-
       final zaman = DateTime.now().millisecondsSinceEpoch;
       final dosyaadi = '$dosyaYolu/Ares_Belge_$zaman.txt';
       final yeniDosya = File(dosyaadi);
-      
-      await yeniDosya.writeAsString(mesajMetni);
 
+      await yeniDosya.writeAsString(mesajMetni);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -95,25 +92,18 @@ class _ChatEkraniState extends State<ChatEkrani> {
     }
   }
 
-  // KAMERADAN FOTOGRAF CEKME FONKSIYONU
   Future<void> _kameradanFotoCek() async {
     final secici = ImagePicker();
     final secilenDosya = await secici.pickImage(source: ImageSource.camera);
-    if (secilenDosya != null) {
-      // Secilen fotograf ileride yapay zekaya gonderilecek
-    }
+    if (secilenDosya != null) {}
   }
 
-  // GALERIDEN RESIM SECME FONKSIYONU
   Future<void> _galeridenResimSec() async {
     final secici = ImagePicker();
     final secilenDosya = await secici.pickImage(source: ImageSource.gallery);
-    if (secilenDosya != null) {
-      // Secilen resim ileride yapay zekaya gonderilecek
-    }
+    if (secilenDosya != null) {}
   }
 
-  // DINLEMEYI BASLATMA FONKSIYONU
   void _dinlemeyiBaslat() async {
     if (_mikrofonHazir_mi && !_suAnDinliyor_mu) {
       await _sesDinleyici.listen(
@@ -129,7 +119,6 @@ class _ChatEkraniState extends State<ChatEkrani> {
     }
   }
 
-  // DINLEMEYI DURDURMA FONKSIYONU
   void _dinlemeyiDurdur() async {
     if (_suAnDinliyor_mu) {
       await _sesDinleyici.stop();
@@ -145,7 +134,7 @@ class _ChatEkraniState extends State<ChatEkrani> {
       _kullaniciAdi = gunluk.getString('kullanici_adi') ?? 'Ibrahim';
       _apiAnahtari = gunluk.getString('api_anahtari') ?? '';
       _yukleniyor_mu = false;
-      
+
       _mesajlar.clear();
       _mesajlar.add({
         'gonderen': 'ares',
@@ -154,7 +143,25 @@ class _ChatEkraniState extends State<ChatEkrani> {
     });
   }
 
-  final List<Map<String, String>> _mesajlar = [];
+  void _mesajGonder() async {
+    final metin = _yaziKontrolcu.text.trim();
+    if (metin.isEmpty) return;
+
+    _yaziKontrolcu.clear();
+    setState(() {
+      _mesajlar.add({'gonderen': 'kullanici', 'metin': metin});
+      _cevapBekleniyor = true;
+    });
+
+    final cevap = await AresServis.cevapUret(metin, _apiAnahtari);
+
+    setState(() {
+      _mesajlar.add({'gonderen': 'ares', 'metin': cevap});
+      _cevapBekleniyor = false;
+    });
+
+    _aresKonus(cevap);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -224,6 +231,11 @@ class _ChatEkraniState extends State<ChatEkrani> {
                     },
                   ),
                 ),
+                if (_cevapBekleniyor)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 8.0),
+                    child: CircularProgressIndicator(color: Colors.blueAccent),
+                  ),
                 Container(
                   padding: const EdgeInsets.all(12),
                   color: const Color(0xff131622),
@@ -267,3 +279,38 @@ class _ChatEkraniState extends State<ChatEkrani> {
                         },
                       ),
                       Expanded(
+                        child: TextField(
+                          controller: _yaziKontrolcu,
+                          style: const TextStyle(color: Colors.white),
+                          decoration: InputDecoration(
+                            hintText: 'Ares\'e sorun...',
+                            hintStyle: const TextStyle(color: Colors.grey),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(25),
+                              borderSide: BorderSide.none,
+                            ),
+                            filled: true,
+                            fillColor: const Color(0xff1e2235),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        icon: Icon(
+                          _suAnDinliyor_mu ? Icons.mic : Icons.mic_none,
+                          color: _suAnDinliyor_mu ? Colors.red : Colors.blueAccent,
+                        ),
+                        onPressed: _suAnDinliyor_mu ? _dinlemeyiDurdur : _dinlemeyiBaslat,
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.send, color: Colors.blueAccent),
+                        onPressed: _mesajGonder,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+}
